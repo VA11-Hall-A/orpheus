@@ -3,14 +3,14 @@ chcp 65001 >nul
 title Orpheus - Jianpu Sight-Singing Studio
 cd /d "%~dp0"
 
-where node >nul 2>nul
-if errorlevel 1 (
-    echo [Error] Node.js not found. Please install Node.js from https://nodejs.org/
+set "POWERSHELL_EXE=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
+if not exist "%POWERSHELL_EXE%" (
+    echo [Error] Windows PowerShell not found. Please use Windows 10/11 or enable Windows PowerShell.
     pause
     exit /b 1
 )
 
-node scripts\launch.mjs %*
+"%POWERSHELL_EXE%" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\launch.ps1" %*
 if errorlevel 1 (
     echo.
     echo [Error] Orpheus failed to start. See error details above.

@@ -25,17 +25,36 @@
 
 ## 本地运行
 
-### 方式一：双击一键启动（推荐，Windows）
+### 方式一：双击一键启动（推荐，Windows，免 Node.js）
 
-直接双击项目根目录的 **`Orpheus.bat`**：
-- 自动检测环境（首次若未安装依赖或未构建会自动完成 `npm install` 与 `npm run build`）
-- 在本地安全端口启动服务并自动打开默认浏览器（支持麦克风权限）
+直接双击 **`Orpheus.bat`**：
+- 使用 Windows 自带的 PowerShell 启动本地服务，无需安装 Node.js，无需联网
+- 自动选择可用端口并打开默认浏览器（支持麦克风权限）
+- 重复双击会复用已运行的服务
 - 关闭弹出的黑框窗口即可停止服务
 
-### 方式二：命令行启动
+### 复制到其他 Windows 电脑
+
+解压并复制完整的 **`Orpheus-Portable`** 文件夹，双击其中的 `Orpheus.bat` 即可。也可直接使用 `release/Orpheus-Portable.zip`。
+
+手动制作便携版时，只需保持以下文件结构，无需复制源代码、`node_modules` 或 Node.js：
+
+```text
+Orpheus-Portable/
+├── Orpheus.bat
+├── scripts/
+│   └── launch.ps1
+└── dist/
+    ├── index.html
+    └── assets/
+```
+
+源代码更新后，需先在开发电脑运行 `npm run build`，再用新的 `dist` 替换便携版中的同名文件夹。
+
+### 方式二：命令行启动（开发环境）
 
 ```bash
-npm start   # 启动打包版（秒开）
+npm start   # 使用 Node.js 启动打包版
 # 或开发调试模式：
 npm install
 npm run dev
