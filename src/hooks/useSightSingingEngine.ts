@@ -50,7 +50,7 @@ const DEFAULT_GENERATOR_CONFIG: GeneratorConfig = {
 
 const DEFAULT_MIC_SETTINGS: MicSettings = {
   rmsThreshold: 0.015,
-  clarityThreshold: 0.85,
+  clarityThreshold: 0.78,
   latencyMs: 40,
   echoCancellation: false,
 };
@@ -169,6 +169,14 @@ export function useSightSingingEngine() {
     setMeasureAccuracies({});
     setNoteGrades({});
   }, [score]);
+
+  useEffect(() => {
+    setMicSettings((prev) =>
+      prev.clarityThreshold === 0.85
+        ? { ...prev, clarityThreshold: DEFAULT_MIC_SETTINGS.clarityThreshold }
+        : prev,
+    );
+  }, [setMicSettings]);
 
   const recomputeAccuracies = useCallback(() => {
     const acc = computeMeasureAccuracies(pitchSamplesRef.current, score);

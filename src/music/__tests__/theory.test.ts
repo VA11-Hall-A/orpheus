@@ -58,9 +58,9 @@ describe('theory conversions', () => {
 
   it('grades cents thresholds consistently', () => {
     expect(gradeCents(0)).toBe('perfect');
-    expect(gradeCents(25)).toBe('perfect');
-    expect(gradeCents(25.1)).toBe('close');
-    expect(gradeCents(50)).toBe('close');
-    expect(gradeCents(50.1)).toBe('off');
+    expect(gradeCents(35)).toBe('perfect');
+    expect(gradeCents(35.1)).toBe('close');
+    expect(gradeCents(60)).toBe('close');
+    expect(gradeCents(60.1)).toBe('off');
   });
 });

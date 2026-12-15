@@ -142,9 +142,12 @@ export function computeCentsDiff(
   return { cents: foldedCents, octaveShift };
 }
 
+export const PERFECT_CENTS_THRESHOLD = 35;
+export const CLOSE_CENTS_THRESHOLD = 60;
+
 export function gradeCents(absCents: number): Exclude<PitchGrade, 'unpitched'> {
-  if (absCents <= 25) return 'perfect';
-  if (absCents <= 50) return 'close';
+  if (absCents <= PERFECT_CENTS_THRESHOLD) return 'perfect';
+  if (absCents <= CLOSE_CENTS_THRESHOLD) return 'close';
   return 'off';
 }
 

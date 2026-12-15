@@ -170,27 +170,27 @@ export class StudioSynth {
     const tonalRootMidi = isMinor ? tonicMidi - 3 : tonicMidi;
 
     if (referenceMode === 'tonic') {
-      this.playPianoNote(midiToFreq(tonalRootMidi, a4Hz), startTime, 0.78, 0.68);
-      return 0.92;
+      this.playPianoNote(midiToFreq(tonalRootMidi, a4Hz), startTime, 1.2, 0.68);
+      return 1.35;
     }
 
     if (referenceMode === 'tonic_and_start') {
-      this.playPianoNote(midiToFreq(tonalRootMidi, a4Hz), startTime, 0.55, 0.62);
+      this.playPianoNote(midiToFreq(tonalRootMidi, a4Hz), startTime, 0.9, 0.62);
       if (firstNoteMidi !== null) {
-        this.playPianoNote(midiToFreq(firstNoteMidi, a4Hz), startTime + 0.62, 0.72, 0.68);
-        return 1.48;
+        this.playPianoNote(midiToFreq(firstNoteMidi, a4Hz), startTime + 1.05, 1.1, 0.68);
+        return 2.3;
       }
-      return 0.75;
+      return 1.15;
     }
 
     // 'cadence': 1 - 3 - 5 - 1 (major/pentatonic) or 6 - 1 - 3 - 6 (minor)
     const intervals = isMinor ? [0, 3, 7, 12] : [0, 4, 7, 12];
-    const step = 0.22;
+    const step = 0.3;
     intervals.forEach((iv, idx) => {
-      const dur = idx === intervals.length - 1 ? 0.65 : 0.35;
+      const dur = idx === intervals.length - 1 ? 0.95 : 0.42;
       this.playPianoNote(midiToFreq(tonalRootMidi + iv, a4Hz), startTime + idx * step, dur, 0.58);
     });
-    return intervals.length * step + 0.62;
+    return (intervals.length - 1) * step + 1.1;
   }
 
   public stopAll(): void {

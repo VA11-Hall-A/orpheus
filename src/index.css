@@ -685,8 +685,6 @@ button {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 37.5%;
-  width: 25%;
   background: rgba(16, 185, 129, 0.25);
   border-left: 1px dashed rgba(16, 185, 129, 0.7);
   border-right: 1px dashed rgba(16, 185, 129, 0.7);

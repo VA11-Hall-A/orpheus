@@ -1,5 +1,6 @@
 import { LivePitchHud } from '../hooks/useSightSingingEngine';
 import { TransportSnapshot } from '../music/types';
+import { PERFECT_CENTS_THRESHOLD } from '../music/theory';
 
 interface PitchMeterProps {
   hud: LivePitchHud;
@@ -80,7 +81,14 @@ export function PitchMeter({ hud, snapshot, freeMicActive }: PitchMeterProps) {
         </div>
 
         <div className="cents-track">
-          <div className="cents-sweet-spot" title="±25¢ 准音区" />
+          <div
+            className="cents-sweet-spot"
+            title={`±${PERFECT_CENTS_THRESHOLD}¢ 准音区`}
+            style={{
+              left: `${50 - PERFECT_CENTS_THRESHOLD / 2}%`,
+              width: `${PERFECT_CENTS_THRESHOLD}%`,
+            }}
+          />
           <div className="cents-center-line" />
           {cents !== null && (
             <div
@@ -94,7 +102,9 @@ export function PitchMeter({ hud, snapshot, freeMicActive }: PitchMeterProps) {
       <div className="monitor-status-right">
         <span className={phaseClass}>{phaseLabel}</span>
         <span style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'var(--font-mono)' }}>
-          {hud.clarity > 0 ? `清晰度 ${(hud.clarity * 100).toFixed(0)}%` : '±25¢ 为绿色准音带'}
+          {hud.clarity > 0
+            ? `清晰度 ${(hud.clarity * 100).toFixed(0)}%`
+            : `±${PERFECT_CENTS_THRESHOLD}¢ 为绿色准音带`}
         </span>
       </div>
     </div>

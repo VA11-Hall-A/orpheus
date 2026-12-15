@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { PitchSample, Score, TransportSnapshot } from '../music/types';
 import {
+  CLOSE_CENTS_THRESHOLD,
   formatJianpuCanvasLabel,
+  gradeCents,
   offsetToMidi,
+  PERFECT_CENTS_THRESHOLD,
   semitoneOffsetToJianpu,
 } from '../music/theory';
 
@@ -89,14 +92,41 @@ export function PitchVisualizer({
 
       const snap = snapshotRef.current;
       const samples = pitchSamplesRef.current;
+      const latestSample = samples[samples.length - 1];
+      const rangeStartTick = startMeasure * score.ticksPerMeasure;
+      const visibleTicks = Math.max(score.ticksPerMeasure * 2.6, 96);
+      const anchorTick =
+        snap.mode !== 'idle' && snap.phase === 'playing'
+          ? snap.currentTick
+          : rangeStartTick;
+      const playheadFrac = 0.32;
+      const windowLeftTick = anchorTick - visibleTicks * playheadFrac;
+      const windowRightTick = windowLeftTick + visibleTicks;
+      const nowSec = nowMs / 1000;
+      const freeWindowSec = 6;
+      const freePts =
+        snap.mode === 'idle' && freeMicActive
+          ? freeSamplesRef.current.filter((p) => nowSec - p.timeSec <= freeWindowSec)
+          : [];
 
-      // Expand Y range dynamically if active voice goes outside score bounds
+      // Keep every visible vocal point inside the Y range, including off-pitch notes.
       let yMinMidi = minMidiBound;
       let yMaxMidi = maxMidiBound;
-      const latestSample = samples[samples.length - 1];
-      if (snap.mode === 'sing' && latestSample?.detectedMidi !== null && latestSample?.detectedMidi !== undefined) {
-        yMinMidi = Math.min(yMinMidi, Math.floor(latestSample.detectedMidi) - 2);
-        yMaxMidi = Math.max(yMaxMidi, Math.ceil(latestSample.detectedMidi) + 2);
+      const includeVoiceMidi = (midi: number) => {
+        yMinMidi = Math.min(yMinMidi, Math.floor(midi) - 2);
+        yMaxMidi = Math.max(yMaxMidi, Math.ceil(midi) + 2);
+      };
+      if (snap.mode === 'sing') {
+        for (const sample of samples) {
+          if (sample.tick < windowLeftTick - 10 || sample.tick > windowRightTick + 10) continue;
+          if (sample.detectedMidi !== null) {
+            includeVoiceMidi(sample.detectedMidi - sample.octaveShift * 12);
+          }
+        }
+      } else {
+        for (const point of freePts) {
+          includeVoiceMidi(point.midi);
+        }
       }
 
       const midiToY = (midi: number) => {
@@ -148,10 +178,6 @@ export function PitchVisualizer({
 
       // If idle + freeMicActive, draw recent 6 seconds free vocal curve
       if (snap.mode === 'idle' && freeMicActive) {
-        const nowSec = nowMs / 1000;
-        const windowSec = 6;
-        const freePts = freeSamplesRef.current.filter((p) => nowSec - p.timeSec <= windowSec);
-
         if (freePts.length > 1) {
           ctx.lineWidth = 3;
           ctx.lineCap = 'round';
@@ -159,16 +185,11 @@ export function PitchVisualizer({
             const p0 = freePts[i - 1];
             const p1 = freePts[i];
             if (p1.timeSec - p0.timeSec > 0.18) continue;
-            const x0 = leftAxisW + ((p0.timeSec - (nowSec - windowSec)) / windowSec) * plotW;
-            const x1 = leftAxisW + ((p1.timeSec - (nowSec - windowSec)) / windowSec) * plotW;
+            const x0 = leftAxisW + ((p0.timeSec - (nowSec - freeWindowSec)) / freeWindowSec) * plotW;
+            const x1 = leftAxisW + ((p1.timeSec - (nowSec - freeWindowSec)) / freeWindowSec) * plotW;
             const y0 = midiToY(p0.midi);
             const y1 = midiToY(p1.midi);
-            ctx.strokeStyle =
-              Math.abs(p1.cents) <= 25
-                ? '#10b981'
-                : Math.abs(p1.cents) <= 50
-                  ? '#f59e0b'
-                  : '#f43f5e';
+            ctx.strokeStyle = gradeStrokeColor(gradeCents(Math.abs(p1.cents)));
             ctx.beginPath();
             ctx.moveTo(x0, y0);
             ctx.lineTo(x1, y1);
@@ -186,16 +207,6 @@ export function PitchVisualizer({
       }
 
       // Active / Score-aligned Piano Roll window
-      const rangeStartTick = startMeasure * score.ticksPerMeasure;
-      const visibleTicks = Math.max(score.ticksPerMeasure * 2.6, 96);
-      const anchorTick =
-        snap.mode !== 'idle' && snap.phase === 'playing'
-          ? snap.currentTick
-          : rangeStartTick;
-      const playheadFrac = 0.32;
-      const windowLeftTick = anchorTick - visibleTicks * playheadFrac;
-      const windowRightTick = windowLeftTick + visibleTicks;
-
       const tickToX = (tick: number) =>
         leftAxisW + ((tick - windowLeftTick) / visibleTicks) * plotW;
 
@@ -242,9 +253,9 @@ export function PitchVisualizer({
         }
       }
 
-      // Target sounding segments + ±25 cents tolerance ribbon
+      // Target sounding segments + green tolerance ribbon
       const semitonePx = plotH / Math.max(1, yMaxMidi - yMinMidi);
-      const quarterToneHalfPx = Math.max(4, semitonePx * 0.25);
+      const toleranceHalfPx = Math.max(4, semitonePx * (PERFECT_CENTS_THRESHOLD / 100));
 
       for (const seg of score.soundingSegments) {
         if (seg.endTickGlobal < windowLeftTick || seg.startTickGlobal > windowRightTick) continue;
@@ -256,11 +267,11 @@ export function PitchVisualizer({
         const targetMidi = offsetToMidi(seg.pitch.semitoneOffset, tonicMidi);
         const cy = midiToY(targetMidi);
 
-        // ±25 cents green tolerance band
+        // Green tolerance band
         ctx.fillStyle = inSelectedRange
           ? 'rgba(16, 185, 129, 0.14)'
           : 'rgba(148, 163, 184, 0.06)';
-        ctx.fillRect(x1, cy - quarterToneHalfPx, segW, quarterToneHalfPx * 2);
+        ctx.fillRect(x1, cy - toleranceHalfPx, segW, toleranceHalfPx * 2);
 
         // Target note bar
         const isCurrentSeg = snap.mode !== 'idle' && snap.activeSegmentId === seg.id;
@@ -381,7 +392,7 @@ export function PitchVisualizer({
       ctx.font = '500 11px var(--font-sans)';
       ctx.textAlign = 'left';
       ctx.fillText(
-        '图例：蓝色条=目标音高  绿色阴影=±25¢准音带  人声曲线：绿(≤25¢) / 琥珀(≤50¢) / 红(>50¢)',
+        `图例：蓝色条=目标音高  绿色阴影=±${PERFECT_CENTS_THRESHOLD}¢准音带  人声曲线：绿(≤${PERFECT_CENTS_THRESHOLD}¢) / 琥珀(≤${CLOSE_CENTS_THRESHOLD}¢) / 红(>${CLOSE_CENTS_THRESHOLD}¢)`,
         leftAxisW + 6,
         height - 9,
       );
